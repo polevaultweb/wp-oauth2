@@ -108,7 +108,9 @@ class AdminHandler {
 
 		$url = add_query_arg( $args, $this->apply_filters( 'redirect_url', $this->redirect ) );
 
-		$url = wp_nonce_url( $url, 'wp-oauth-' . $notice );
+		// Not wp_nonce_url(): it escapes the URL for HTML, and a redirect with &amp; loses
+		// every argument after the first, such as a plugin's action=edit
+		$url = add_query_arg( array( '_wpnonce' => wp_create_nonce( 'wp-oauth-' . $notice ) ), $url );
 
 		$this->do_redirect( $url );
 	}

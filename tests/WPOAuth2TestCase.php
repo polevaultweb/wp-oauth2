@@ -52,6 +52,16 @@ abstract class WPOAuth2_TestCase extends TestCase {
 	}
 
 	/**
+	 * Follow a link: the browser decodes the href's HTML entities, such as the &amp;
+	 * wp_nonce_url() adds, before requesting it.
+	 *
+	 * @param string $href
+	 */
+	protected function click( $href ) {
+		$this->visit( html_entity_decode( $href, ENT_QUOTES, 'UTF-8' ) );
+	}
+
+	/**
 	 * Where the proxy sends the browser back to after a login started from
 	 * $authorize_url: the redirect_uri, with the token encrypted with the key.
 	 *

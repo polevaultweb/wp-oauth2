@@ -145,8 +145,15 @@ function add_query_arg( $args, $url ) {
 	return $parts[0] . '?' . http_build_query( array_merge( $query, $args ), '', '&' );
 }
 
+function wp_create_nonce( $action = -1 ) {
+	return 'nonce-' . $action;
+}
+
+/**
+ * Escaped for HTML, as WordPress's is: for links, not for redirects.
+ */
 function wp_nonce_url( $actionurl, $action = -1, $name = '_wpnonce' ) {
-	return add_query_arg( array( $name => 'nonce-' . $action ), $actionurl );
+	return esc_html( add_query_arg( array( $name => wp_create_nonce( $action ) ), $actionurl ) );
 }
 
 function check_admin_referer( $action = -1, $query_arg = '_wpnonce' ) {
