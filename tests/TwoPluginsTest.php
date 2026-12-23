@@ -105,6 +105,31 @@ class TwoPluginsTest extends WPOAuth2_TestCase {
 	}
 
 	/**
+	 * The redirect after a login is a Location header, not HTML, so its &s mustn't be
+	 * escaped: with &amp; every argument after the first is lost, so Pro's account
+	 * screen, post.php?post=N&action=edit, became the Posts list.
+	 */
+	public function test_the_redirect_after_a_login_keeps_every_argument() {
+		add_filter(
+			'pvw_wp_oauth2_instagrate_pro_redirect_url',
+			function ( $url ) {
+				return add_query_arg( array( 'post' => 42, 'action' => 'edit' ), $url );
+			}
+		);
+		$handler = Test_Admin_Handler::for_instance( $this->pro, self::PRO_PAGE );
+
+		$this->visit( $this->proxy_callback( $this->pro->get_authorize_url( self::PROVIDER, 'client', self::PRO_PAGE ), 'pro-token' ) );
+		$handler->handle_redirect();
+
+		$this->assertStringNotContainsString( '&amp;', $handler->redirected_to );
+		$query = $this->query( $handler->redirected_to );
+		$this->assertSame( '42', $query['post'] );
+		$this->assertSame( 'edit', $query['action'] );
+		$this->assertSame( 'connection', $query['notice'] );
+		$this->assertSame( 'nonce-wp-oauth-connection', $query['_wpnonce'] );
+	}
+
+	/**
 	 * A login started before the update has no instance in its callback URL, so
 	 * the handler for the page takes it. Its key was saved by the old copy, so
 	 * it fails with an error notice and the user logs in again.
@@ -139,7 +164,7 @@ class TwoPluginsTest extends WPOAuth2_TestCase {
 		$pro_handler  = Test_Admin_Handler::for_instance( $this->pro, self::LITE_PAGE );
 		$lite_handler = Test_Admin_Handler::for_instance( $this->lite, self::LITE_PAGE );
 
-		$this->visit( $this->lite->get_disconnect_url( self::PROVIDER, self::LITE_PAGE ) );
+		$this->click( $this->lite->get_disconnect_url( self::PROVIDER, self::LITE_PAGE ) );
 		$pro_handler->handle_disconnect();
 		$lite_handler->handle_disconnect();
 
@@ -221,9 +246,9 @@ class TwoPluginsTest extends WPOAuth2_TestCase {
 		$pro_handler  = Test_Admin_Handler::for_instance( $this->pro, self::PRO_PAGE );
 		$lite_handler = Test_Admin_Handler::for_instance( $this->lite, self::LITE_PAGE );
 
-		$this->visit( $this->pro->get_disconnect_url( self::PROVIDER, self::PRO_PAGE ) );
+		$this->click( $this->pro->get_disconnect_url( self::PROVIDER, self::PRO_PAGE ) );
 		$pro_handler->handle_disconnect();
-		$this->visit( $this->lite->get_disconnect_url( self::PROVIDER, self::LITE_PAGE ) );
+		$this->click( $this->lite->get_disconnect_url( self::PROVIDER, self::LITE_PAGE ) );
 		$lite_handler->handle_disconnect();
 
 		$this->assertSame( '42', $this->query( $pro_handler->redirected_to )['post'] );
@@ -242,7 +267,7 @@ class TwoPluginsTest extends WPOAuth2_TestCase {
 		$pro_handler  = Test_Admin_Handler::for_instance( $this->pro, self::PRO_PAGE );
 		$lite_handler = Test_Admin_Handler::for_instance( $this->lite, self::PRO_PAGE );
 
-		$this->visit( $this->pro->get_disconnect_url( self::PROVIDER, self::LITE_PAGE ) );
+		$this->click( $this->pro->get_disconnect_url( self::PROVIDER, self::LITE_PAGE ) );
 		$pro_handler->handle_disconnect();
 		$lite_handler->handle_disconnect();
 
